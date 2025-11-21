@@ -1,0 +1,16 @@
+Estrutura combinada reuniao 1:
+
+-- Uma solução de um exercício das aulas que parece correcto, passa os testes iniciais.
+-- Introduzir como testar, como decidir quais os testes, e escrever com o doctest. Chegar a um ponto em que um dos novos testes,
+ criados usando o que lhes estão a demonstrar, falha e não se percebe logo porquê.
+-- Usar prints para debugging, e tentar encontrar o erro.
+-- Passar depois para uma solução melhor, a do debugger, que é mais útil em situações mais complexas.
+-- Dar-lhes dois exemplos com bugs e deixa-los tentar descobrir quais os bugs. No final, depois de eles tentarem,
+ fazer um resumo e discutir um dos exemplos.
+
+Reunião 2:
+-- Fazer slides em inglês
+-- Interagir com o debugger através de interface
+-- Pytest implica definir funções com prefixo testar
+-- Garantir que correção não parte testes anteriores
+-- Mastermind como sugestão de código buggy
