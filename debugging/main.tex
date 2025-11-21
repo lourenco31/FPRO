@@ -1,0 +1,485 @@
+% Beamer presentation: Debugging & Testing in Python
+% Filename: Debugging_and_Testing_Presentation.tex
+% Intended for: Fundamentals of Programming students
+
+\documentclass[11pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\usepackage[utf8]{inputenc}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\hypersetup{
+    colorlinks=true,
+    urlcolor=blue,
+    linkcolor=blue
+}
+
+% Listings style for Python
+\lstdefinelanguage{MyPython}{
+  language=Python,
+  morekeywords={as,assert,async,await,break,class,continue,def,del,elif,else,except,False,finally,for,from,global,if,import,in,is,lambda,nonlocal,not,None,or,pass,raise,return,True,try,while,with,yield},
+}
+
+\lstset{
+    language=MyPython,
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    showstringspaces=false,
+}
+
+% Colors
+\definecolor{pykeyword}{RGB}{0,0,180}
+\definecolor{pycomment}{RGB}{0,120,0}
+\definecolor{pystring}{RGB}{180,0,0}
+\definecolor{pyfunc}{RGB}{128,0,128}
+\definecolor{pyliteral}{RGB}{200,80,0}
+
+% Single-line literate entries are IMPORTANT (no line breaks)
+\lstdefinestyle{mastermind}{
+  language=Python,
+  numbers=none,
+  basicstyle=\ttfamily\tiny,      % small font built into style
+  keywordstyle=\color{pykeyword}\bfseries,
+  stringstyle=\color{pystring},
+  showstringspaces=false,
+  emph={buggy_mastermind3,range,len,sum,assert,append},   % functions / builtins
+  emphstyle=\color{pyfunc}\bfseries,
+  commentstyle=\color{pycomment}\itshape,
+  emph={[2]True,False},                 % booleans
+  emphstyle={[2]\color{pyliteral}\bfseries},
+  literate={0}{{{\color{pyliteral}\bfseries 0}}}{1}
+    {1}{{{\color{pyliteral}\bfseries 1}}}{1}
+    {2}{{{\color{pyliteral}\bfseries 2}}}{1}
+    {3}{{{\color{pyliteral}\bfseries 3}}}{1}
+    {4}{{{\color{pyliteral}\bfseries 4}}}{1}
+    {5}{{{\color{pyliteral}\bfseries 5}}}{1}
+    {6}{{{\color{pyliteral}\bfseries 6}}}{1}
+    {7}{{{\color{pyliteral}\bfseries 7}}}{1}
+    {8}{{{\color{pyliteral}\bfseries 8}}}{1}
+    {9}{{{\color{pyliteral}\bfseries 9}}}{1}
+}
+
+% Single-line literate entries are IMPORTANT (no line breaks)
+\lstdefinestyle{tests}{
+  language=Python,
+  numbers=none,
+  basicstyle=\ttfamily\tiny,      % small font built into style
+  keywordstyle=\color{pykeyword}\bfseries,
+  commentstyle=\color{pycomment}\itshape,
+  stringstyle=\color{pystring},
+  showstringspaces=false,
+  emph={buggy_mastermind3,range,len},   % functions / builtins
+  emphstyle=\color{pyfunc}\bfseries,
+  emph={[2]True,False},                 % booleans
+  emphstyle={[2]\color{pyliteral}\bfseries},
+}
+
+
+\title[Debugging \& Testing]{Debugging and Testing in Python}
+\author{}
+\institute{Fundamentos da Programação}
+\date{\today}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+\section{Introduction}
+\begin{frame}[fragile]{Avoiding bugs \& Making debugging easier}
+  To reduce debugging effort and avoid bugs, especially in large/complex programs:
+  \begin{itemize}
+    \item Modularize code into functions.
+    \item Write simple code.
+    \item Add comments to explain non-obvious logic.
+    \item Use meaningful variable names.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Why test and debug?}
+  Inevitablely, bugs will occur.
+  \begin{itemize}
+    \item Code that looks correct often hides bugs.
+    \item Tests catch bugs and clarify intended behavior.
+    \item Debugging helps identify why tests fail.
+  \end{itemize}
+\end{frame}
+
+\section{Motivation from class exercise}
+
+\begin{frame}[fragile]{P05 Quiz: Dictionaries \& Sets: Mastermind (Q05)}
+\textbf{Problem statement:}
+\begin{center}
+  \includegraphics[width=1.0\textwidth]{images/mastermind.png}
+\end{center}
+
+\end{frame}
+
+\begin{frame}[fragile]{A reasonable-looking solution}
+\begin{lstlisting}[style=mastermind]
+def mastermind(guesses, codes):
+    exact_matches = 0
+    color_matches = 0
+
+    # Create copies to mark used positions
+    guess_used = [False] * len(guesses)
+    code_used = [False] * len(codes)
+    
+    # Mark exact matches as used
+    for i in range(len(guesses)):
+        if guesses[i] == codes[i]:
+            guess_used[i] = True
+            code_used[i] = True
+            exact_matches += 1
+    
+    # Count color matches (correct color, wrong position)
+    for i in range(len(guesses)):
+        if not guess_used[i]:
+            for j in range(len(codes)):
+                if not code_used[j]:
+                    if guesses[i] == codes[j]:
+                        color_matches += 1
+                        guess_used[i] = True
+                        code_used[j] = True
+
+    return (exact_matches, color_matches)
+\end{lstlisting}
+Transfer the \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/buggy_mastermind.py}{file}.
+\end{frame}
+
+\begin{frame}[fragile]{How to know if a program is correct?}
+  \begin{itemize}
+    \item You can use formal verification methods to prove your program is correct. But these are complex, usually employed only in safety-critical systems.
+    \item You could test your code by checking whether it outputs the correct
+result on every possible input. But that's usually impossible!
+    \item Instead, we design a set of test cases, where each test case checks if
+the output is correct on a specific input.    
+  \end{itemize}
+  You'll learn about several testing techniques later during your studies.
+\end{frame}
+
+\begin{frame}{Testing the Mastermind solution}
+Is the program correct? No!
+\begin{center}
+  \includegraphics[width=1.0\textwidth]{images/tests_mastermind.png}
+\end{center}
+We were lucky that one of the public tests caught the bug!
+\end{frame}
+
+\section{Introducing Testing}
+
+\begin{frame}[fragile]{How to choose test cases?}
+  The goal is to maximize errors caught per test written (or time spent writing them).
+  Some natural input edge cases that are prone to bugs:
+  \begin{itemize}
+    \item Empty input (e.g., empty list).
+    \item Single-element input.
+    \item Repeated elements.
+    \item Large inputs.
+    \item All results of a comparison (e.g., $<$, $>$, =).
+    \item \dots
+  \end{itemize}
+  If we select a set of test cases that have broad coverage, including edge cases, we can be
+fairly sure that our program works.
+\end{frame}
+
+\begin{frame}[fragile]{Testing with doctest}
+  \begin{itemize}
+    \item Doctest allows embedding tests in docstrings or files.
+    \item Run: \texttt{python3 -m doctest exercise\_solution.py}
+    \item Prints only the cases that failed, unless you use the -v (verbose) flag.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Writing tests with doctest}
+Each test follows the following syntax:
+\begin{lstlisting}[style=tests]
+    """
+    >>> function_to_be_tested(selected_args)
+    expected_output
+    """
+\end{lstlisting}
+A very simple example:
+\begin{lstlisting}[style=tests]
+def return_input_untouched(n):
+    """Returns the input value unchanged.
+    >>> return_input_untouched(5)
+    5
+    >>> return_input_untouched(0)
+    0
+    >>> return_input_untouched('hello')
+    'hello'
+    >>> return_input_untouched('')
+    ''
+    You should add more tests!
+    """
+    return n
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Doctest failure output}
+Let's force a failure (\href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/doctest_example.py}{test it yourself}):
+\begin{lstlisting}[style=tests]
+def return_input_untouched(n):
+    """Returns the input value unchanged.
+    >>> return_input_untouched(5)
+    5
+    >>> return_input_untouched(0)
+    0
+    >>> return_input_untouched('hello')
+    'hello'
+    >>> return_input_untouched('')
+    ''
+    """
+    if n==5:
+        return 6
+    return n
+\end{lstlisting}
+The following will be printed to the terminal:
+\tiny
+\begin{verbatim}
+**********************************************************************
+Failed example:
+    return_input_untouched(5)
+Expected:
+    5
+Got:
+    6
+**********************************************************************
+1 items had failures:
+   1 of   4 in code.return_input_untouched
+***Test Failed*** 1 failures.
+\end{verbatim}
+\end{frame}
+
+\begin{frame}[fragile]{Testing with pytest}
+\texttt{pytest} is a popular testing framework that automatically discovers and runs tests.
+\begin{itemize}
+    \item Tests must be in files named \texttt{test\_*.py} or \texttt{*\_test.py}.
+    \item Each test is a function whose name starts with \texttt{test\_}.
+    \item Use plain \texttt{assert} statements to check correctness.
+    \item Will give you feedback on which tests passed or failed.
+\end{itemize}
+Install in Linux with:
+\begin{verbatim}
+  sudo apt install python3-pytest
+\end{verbatim}
+\end{frame}
+
+\begin{frame}[fragile]{Writing tests with pytest}
+
+Example: testing a simple function
+\begin{lstlisting}[style=mastermind]
+# file: test_average.py
+
+def average(values):
+    return sum(values) / len(values)
+
+def test_average_basic():
+    assert average([2, 4, 6]) == 4
+
+def test_average_single_value():
+    assert average([10]) == 10
+
+# Again, you should add more tests!
+\end{lstlisting}
+
+Run all tests in the directory with:
+\begin{lstlisting}[style=tests]
+pytest
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{pytest failure output}
+Example: Forcing a failure (\href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/test_average.py}{test it yourself}):
+\begin{lstlisting}[style=mastermind]
+# file: test_average.py
+
+def average(values):
+    return sum(values) / len(values)
+
+def test_average_basic():
+    assert average([2, 4, 6]) == 4
+
+def test_average_single_value():
+    assert average([10]) == 9
+
+# Again, you should add more tests!
+\end{lstlisting}
+
+The following will be printed to the terminal:
+\begin{center}
+  \includegraphics[width=1.0\textwidth]{images/pytest_failure.png}
+\end{center}
+\end{frame}
+
+\section{Debugging}
+
+\begin{frame}[fragile]{The Bug Hunt}
+  When a test fails, you still need to find the bug! Then, debugging begins.
+\end{frame}
+
+\begin{frame}[fragile]{Print debugging}
+  \begin{itemize}
+    \item Usually the simplest way to start debugging, good for small programs.
+    \item Consists of adding prints in key locations to inspect variable values.    
+  \end{itemize}
+ Example: A very simple buggy function
+ \begin{lstlisting}[style=mastermind]
+  def add_ten(nums):
+    result = []
+    for n in nums:
+        new_value = n + 1   # BUG: should be +10
+        result.append(new_value)
+    return result
+  print(add_ten([1, 2, 3])) # Expected: [11, 12, 13], Actual: [2, 3, 4]
+ \end{lstlisting}
+ Add prints to trace the bug:
+ \begin{lstlisting}[style=mastermind]
+  def add_ten(nums):
+    result = []
+    for n in nums:
+        print("Original n:", n)
+        new_value = n + 1   # still buggy
+        print("Computed new_value:", new_value)
+        result.append(new_value)
+        print("Current result list:", result)
+        print("----")
+    return result
+  add_ten([1, 2, 3]) # Expected: [11, 12, 13], Actual: [2, 3, 4]
+ \end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Finding the Bug with print debugging}
+\begin{itemize}
+  \item The output will follow the order of execution
+  \item At each moment compare the printed values with the expected ones. 
+  \item Try to follow the logic of the code, when you find a discrepancy, you know the bug is there!
+\end{itemize}
+Example:
+\tiny
+\begin{verbatim}
+Original n: 1
+Computed new_value: 2 -> We now know the bug is in the calculation of new_value!
+Current result list: [2]
+----
+Original n: 2
+Computed new_value: 3
+Current result list: [2, 3]
+----
+Original n: 3
+Computed new_value: 4
+Current result list: [2, 3, 4]
+----  
+\end{verbatim}
+\end{frame}
+
+\begin{frame}[fragile]{Why use a debugger?}
+  \begin{itemize}
+    \item Execute the code step-by-step.
+    \item See all the variables and their values at each step.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Debugger with GUI - Part 1}
+  \begin{itemize}
+    \item Install a code editor with debugging support (e.g., VSCode).
+    \item Search for Python extension, which usually includes debugging support, and install it.
+    \item Set breakpoints in your code (click in the red dot). That's where execution will pause.
+  \end{itemize}
+  \begin{center}
+  \includegraphics[width=1.0\textwidth]{images/debug_breakpoints.png}
+  \end{center}
+\end{frame}
+
+\begin{frame}[fragile]{Debugger with GUI - Part 2}
+  \begin{itemize}
+    \item Run the code in debug mode, it will stop at the breakpoints.
+  \end{itemize}
+  \begin{center}
+    \includegraphics[width=0.75\textwidth]{images/run_debug.png}    
+  \end{center}
+  \begin{itemize}
+    \item Use the GUI to step through the code and inspect variables (values in yellow).
+  \end{itemize}
+  \begin{center}
+    \includegraphics[width=0.75\textwidth]{images/debug_running.png}    
+  \end{center}
+\end{frame}
+
+\begin{frame}[fragile]{Debugger with GUI - Part 3}
+  Use the GUI to step through the code and inspect variables.
+  \begin{center}
+    \includegraphics[width=0.75\textwidth]{images/debug_running.png}
+  \end{center}
+  Buttons from left to right (at the top):
+  \begin{itemize}
+    \item Continue / Resume – Runs the program until the next breakpoint or the end.
+    \item Step Over – Executes the next line without entering functions.
+    \item Step Into – Enters the next function call to debug inside it.
+    \item Step Out – Finishes the current function and returns to the caller.
+    \item Restart – Stops and restarts the debugging session from the beginning.
+    \item Stop – Terminates the debugging session immediately.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Using pdb in CLI}
+  \begin{itemize}
+    \item Python's built-in debugger.
+    \item Can be used from the command line
+  \end{itemize}
+  \href{https://www.youtube.com/results?search_query=how+to+use+pdb}{Watch a video} or \href{https://docs.python.org/3/library/pdb.html}{read a tutorial} on how to use pdb.
+\end{frame}
+
+\begin{frame}[fragile]{Fixing the bug}
+  Don't forget that fixing a bug detected by a test \textbf{should never break other tests}.
+\end{frame}
+
+\section{Hands-on exercises}
+\begin{frame}[fragile]{Mastermind}
+Let's fix the Mastermind code together! Remember the steps:
+\begin{itemize}
+  \item Write tests that cover edge cases.
+  \item Run tests to identify failures.
+  \item Use print debugging or a debugger to trace the bug.
+  \item Fix the bug and re-run tests to ensure correctness.
+\end{itemize}
+Here's the \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/buggy_mastermind.py}{buggy code} again and the \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/fixed_mastermind.py}{fixed code}.
+\end{frame}
+
+\begin{frame}[fragile]{Buggy Example 1: Magic Squares (P05 : Q06)}
+\begin{center}
+  \includegraphics[width=1.0\textwidth]{images/magic_square2.png}
+\end{center}
+Buggy code with tests provided \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/buggy_magic_square.py}{here}. \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/fixed_magic_square.py}{Fixed code}.
+\end{frame}
+
+\begin{frame}[fragile]{Buggy Example 2: Set Logic Operations (Arena 06: Q11)}
+\begin{center}
+  \includegraphics[width=1.0\textwidth]{images/set_logics.png}
+\end{center}
+Buggy code provided \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/buggy_logic.py}{here}, but this time you write the tests. \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/fixed_logic.py}{Fixed code}.
+\end{frame}
+
+\section{Credits}
+
+\begin{frame}{Credits \& References}
+  \begin{itemize}
+    \item \href{https://share.google/SEGc2oKkavbqkqctU}{CMU School of Computer Science - Debugging and Testing Lecture}
+    \item \href{https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/resources/lecture-notes/}{MIT OpenCourseWare | 6.0001 Introduction to Computer Science and Programming in Python | Fall 2016 | Lecture 7: Testing, Debugging, Exceptions, and Assertions by Dr. Ana Bell}
+  \end{itemize}
+\end{frame}
+\end{document}
