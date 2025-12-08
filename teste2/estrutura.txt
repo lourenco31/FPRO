@@ -1,0 +1,3 @@
+Reunião 19/11:
+-- matéria desde Tuplos até higher order (menos recursividade)
+-- matéria que está pior porque tiveram teste no dia das teóricas: maps, filters, zip, comprehensions,...
