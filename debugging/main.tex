@@ -199,8 +199,19 @@ fairly sure that our program works.
 \begin{frame}[fragile]{Testing with doctest}
   \begin{itemize}
     \item Doctest allows embedding tests in docstrings or files.
-    \item Run: \texttt{python3 -m doctest exercise\_solution.py}
     \item Prints only the cases that failed, unless you use the -v (verbose) flag.
+  \end{itemize}
+  How to run:
+  \begin{itemize}
+    \item Open a terminal and navigate to the directory with your Python file (with the cd command)
+    \item Run the command (using the terminal):
+    \begin{verbatim}
+      python3 -m doctest -v your_file.py
+    \end{verbatim}
+    or in Windows PowerShell:
+    \begin{verbatim}
+      python -m doctest -v your_file.py
+    \end{verbatim}
   \end{itemize}
 \end{frame}
 
@@ -231,7 +242,7 @@ def return_input_untouched(n):
 \end{frame}
 
 \begin{frame}[fragile]{Doctest failure output}
-Let's force a failure (\href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/doctest_example.py}{test it yourself}):
+Let's force a failure (test it yourself by copying the \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/doctest_example.py}{code}):
 \begin{lstlisting}[style=tests]
 def return_input_untouched(n):
     """Returns the input value unchanged.
@@ -268,7 +279,7 @@ Got:
 \begin{frame}[fragile]{Testing with pytest}
 \texttt{pytest} is a popular testing framework that automatically discovers and runs tests.
 \begin{itemize}
-    \item Tests must be in files named \texttt{test\_*.py} or \texttt{*\_test.py}.
+    \item Tests must be in files named \texttt{test\_*.py} (any python file starting with test\_) or \texttt{*\_test.py} (anything ending in \_test.py).
     \item Each test is a function whose name starts with \texttt{test\_}.
     \item Use plain \texttt{assert} statements to check correctness.
     \item Will give you feedback on which tests passed or failed.
@@ -297,7 +308,7 @@ def test_average_single_value():
 # Again, you should add more tests!
 \end{lstlisting}
 
-Run all tests in the directory with:
+Run all tests in the directory by writing in the terminal:
 \begin{lstlisting}[style=tests]
 pytest
 \end{lstlisting}
@@ -329,7 +340,7 @@ The following will be printed to the terminal:
 \section{Debugging}
 
 \begin{frame}[fragile]{The Bug Hunt}
-  When a test fails, you still need to find the bug! Then, debugging begins.
+  When a test fails, you still need to find the bug! Then, \textbf{debugging} begins.
 \end{frame}
 
 \begin{frame}[fragile]{Print debugging}
@@ -395,6 +406,7 @@ Current result list: [2, 3, 4]
 \end{frame}
 
 \begin{frame}[fragile]{Debugger with GUI - Part 1}
+  A GUI, or Graphical User Interface, is essentially a visual way to interact with a computer program using things like windows, icons, and buttons instead of just typing commands.
   \begin{itemize}
     \item Install a code editor with debugging support (e.g., VSCode).
     \item Search for Python extension, which usually includes debugging support, and install it.
@@ -427,10 +439,23 @@ Current result list: [2, 3, 4]
   \end{center}
   Buttons from left to right (at the top):
   \begin{itemize}
+    \item Continue / Resume
+    \item Step Over
+    \item Step Into
+    \item Step Out
+    \item Restart
+    \item Stop
+  \end{itemize}
+  Find out what each button does on the next slide.
+\end{frame}
+
+\begin{frame}[fragile]{Debugger with GUI - Part 4}
+  What buttons do:
+  \begin{itemize}
     \item Continue / Resume – Runs the program until the next breakpoint or the end.
-    \item Step Over – Executes the next line without entering functions.
-    \item Step Into – Enters the next function call to debug inside it.
-    \item Step Out – Finishes the current function and returns to the caller.
+    \item Step Over – Executes the next line without entering functions. This is the most common command. If the line contains a function call, it executes the entire function at full speed and stops on the line after the function call returns.
+    \item Step Into – Enters the next function call to debug inside it. Used when you suspect a bug is inside a function being called on the current line.
+    \item Step Out – Finishes the current function and returns to the caller. Used when you've stepped into a function but realize the bug isn't there. It executes the rest of the current function at full speed and stops on the line after the function call returns in the calling code.
     \item Restart – Stops and restarts the debugging session from the beginning.
     \item Stop – Terminates the debugging session immediately.
   \end{itemize}
@@ -450,12 +475,12 @@ Current result list: [2, 3, 4]
 
 \section{Hands-on exercises}
 \begin{frame}[fragile]{Mastermind}
-Let's fix the Mastermind code together! Remember the steps:
+Try to fix the Mastermind code! Remember the steps:
 \begin{itemize}
   \item Write tests that cover edge cases.
   \item Run tests to identify failures.
-  \item Use print debugging or a debugger to trace the bug.
-  \item Fix the bug and re-run tests to ensure correctness.
+  \item Use print debugging or a debugger to trace the bug. Important: run the program with the failing tests' inputs.
+  \item Fix the bug and re-run tests. Make sure they pass.
 \end{itemize}
 Here's the \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/buggy_mastermind.py}{buggy code} again and the \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/fixed_mastermind.py}{fixed code}.
 \end{frame}
@@ -474,7 +499,7 @@ Buggy code with tests provided \href{https://raw.githubusercontent.com/lourenco3
 Buggy code provided \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/buggy_logic.py}{here}, but this time you write the tests. \href{https://raw.githubusercontent.com/lourenco31/FPRO/main/debugging/code/fixed_logic.py}{Fixed code}.
 \end{frame}
 
-\section{Credits}
+\section{References}
 
 \begin{frame}{Credits \& References}
   \begin{itemize}
